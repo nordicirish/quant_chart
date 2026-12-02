@@ -92,6 +92,9 @@ if (push && git('ls-remote', '--exit-code', '--heads', 'origin', branch).ok) {
   step(`deleted origin/${branch}`);
 }
 
+spawnSync(process.execPath, [path.join(ROOT, 'tools', 'update-handoff.mjs'), '--quiet'], { cwd: ROOT, stdio: 'ignore', timeout: 15000 });
+step('refreshed HANDOFF.md');
+
 const { local, remote } = leftovers();
 if (local.length || remote.length) fail(`merged branches still present: ${[...local, ...remote].join(', ')}`);
 console.log(`Done. ${MAIN} is up to date${push ? ' on GitHub' : ''} and no merged branches remain.`);

@@ -106,6 +106,18 @@ if (appInstalled) {
 const failed = results.some((r) => r.status === 'FAIL');
 const warned = results.some((r) => r.status === 'WARN');
 const verdict = failed ? 'REMEDIATION REQUIRED' : warned ? 'ACCEPTED WITH LIMITATIONS (review WARNs)' : 'ACCEPTED (pending independent review)';
+// Last result for tools/update-handoff.mjs (gitignored runtime state).
+try {
+  const g = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout?.trim() || null;
+  const dir = path.join(ROOT, '.agents', 'state');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'last-gate.json'), JSON.stringify({
+    time: new Date().toISOString(), branch: g('rev-parse', '--abbrev-ref', 'HEAD'), head: g('rev-parse', '--short', 'HEAD'),
+    passed: !failed, verdict, checks: results.map(({ name, status }) => ({ name, status })),
+    tests: results.filter((r) => /tests$/.test(r.name)).map((r) => `${r.name}: ${r.detail.filter((d) => /ℹ (pass|fail) /.test(d)).map((d) => d.replace('ℹ ', '')).join(', ')}`),
+  }, null, 2) + '\n');
+} catch { /* state is a convenience; never fail the gate over it */ }
+
 if (has('--json')) console.log(JSON.stringify({ results, verdict }, null, 2));
 else {
   for (const r of results) { console.log(`${r.status.padEnd(4)}  ${r.name}`); for (const d of r.detail) console.log(`        ${d}`); }

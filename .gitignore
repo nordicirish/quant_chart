@@ -1,5 +1,7 @@
 # Session state
 HANDOFF.md
+HANDOFF.md.*.tmp
+.agents/state/
 
 # Quant Terminal runtime data (Protected: saved charts, alerts, paper account, API keys)
 quant-terminal/data/
