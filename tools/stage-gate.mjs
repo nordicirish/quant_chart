@@ -113,6 +113,8 @@ try {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'last-gate.json'), JSON.stringify({
     time: new Date().toISOString(), branch: g('rev-parse', '--abbrev-ref', 'HEAD'), head: g('rev-parse', '--short', 'HEAD'),
+    // Tree of what was tested (HEAD's tree; "dirty" if uncommitted changes were part of the run).
+    tree: g('status', '--porcelain') ? 'dirty' : g('rev-parse', 'HEAD^{tree}'),
     passed: !failed, verdict, checks: results.map(({ name, status }) => ({ name, status })),
     tests: results.filter((r) => /tests$/.test(r.name)).map((r) => `${r.name}: ${r.detail.filter((d) => /ℹ (pass|fail) /.test(d)).map((d) => d.replace('ℹ ', '')).join(', ')}`),
   }, null, 2) + '\n');
