@@ -15,6 +15,7 @@ Or double-click `quant-terminal/start.bat` and leave its window open. Your saved
 ## Changes from upstream
 Compared with the unmodified release (tag `upstream-v1.0.0`; see `git diff upstream-v1.0.0 -- quant-terminal`):
 - Removed the promotional banner, the vendor Help link, and the PTQ paid-product connector.
+- Removed the Google Fonts stylesheet, so the page makes no requests to third parties when it loads.
 - US intraday charts show pre-market and post-market bars.
 
 ## Branch workflow
@@ -27,7 +28,7 @@ Compared with the unmodified release (tag `upstream-v1.0.0`; see `git diff upstr
 ## Updating to a new upstream release
 1. Download to temp, verify SHA-256 against the published checksum, list the archive, extract to staging, and run `node tools/audit-security.mjs <staging>/quant-terminal`.
 2. `git switch -c upstream/vX.Y.Z upstream-v1.0.0` (the previous upstream tag), replace `quant-terminal/` except `data/` with the new release, commit, tag `upstream-vX.Y.Z`.
-3. `node tools/finish-branch.mjs upstream/vX.Y.Z` (tag first: the branch is deleted afterwards) — merge conflicts appear only where our changes touch the same code. `tools/patches/remove-marketing-and-extended-hours.mjs` documents the local changes and can re-apply them to a fresh tree.
+3. `node tools/finish-branch.mjs upstream/vX.Y.Z` (tag first: the branch is deleted afterwards) — merge conflicts appear only where our changes touch the same code. The scripts in `tools/patches/` (`remove-marketing-and-extended-hours.mjs`, then `remove-google-fonts.mjs`) document the local changes and can re-apply them to a fresh tree; the security audit warns while any of them is unapplied.
 4. `node tools/stage-gate.mjs --rebaseline`, then `cd quant-terminal; node scripts/check.js`.
 
 ## Governance layer
