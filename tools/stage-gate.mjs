@@ -69,6 +69,12 @@ if (appInstalled) {
   add('Manifest parity', ok ? 'PASS' : 'FAIL', [...tail(r.out, 8), `AGENTS.md ${lines} lines (limit 200)`]);
 }
 
+// 3b. Branch hygiene: merged branches must have been deleted (WARN, never blocks).
+if (fs.existsSync(path.join(ROOT, '.git'))) {
+  const r = run('branch hygiene', [path.join(ROOT, 'tools', 'finish-branch.mjs'), '--check'], { minutes: 1 });
+  add('Branch hygiene', r.code === 0 ? 'PASS' : 'WARN', tail(r.out, 8));
+}
+
 // 4. Tests
 {
   const govTests = fs.readdirSync(path.join(ROOT, 'tools', 'test')).filter((f) => f.endsWith('.test.mjs')).map((f) => path.join(ROOT, 'tools', 'test', f));

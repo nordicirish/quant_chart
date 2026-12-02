@@ -4,7 +4,7 @@
 //   DENY  writes to Protected Assets (quant-terminal/data/**, public/vendor/**), secrets,
 //         generated .agents mirrors; reads of secret files; npm install; sudo; destructive git.
 //   ASK   edits to Quant Terminal app source on main / detached / unknown branches, git writes.
-//   ALLOW app source edits on feat/* and fix/* branches (main stays protected; changes reach it by PR).
+//   ALLOW app source edits on feat/* and fix/* branches (main stays protected; changes reach it via tools/finish-branch.mjs).
 //
 // Contracts (auto-detected from stdin JSON):
 //   Claude Code (payload has hook_event_name): {} to allow, else
@@ -42,6 +42,7 @@ const DENY_CMD = [
 const ASK_CMD = [
   [new RegExp(GIT + String.raw`(?:init|add|commit|push|merge|pull|rebase|checkout|switch|cherry-pick|tag|stash)\b`, 'i'), 'Git write/branch operation requires explicit Human Owner approval.'],
   [/(?:\bpip3?(?:\.exe)?|-m\s+pip)\s+install\b|\bwinget\s+install\b|\bbrew\s+install\b/i, 'Software installation requires explicit Human Owner approval.'],
+  [/tools[/\\]finish-branch\.mjs(?![^\n;|]*--check)/i, 'finish-branch merges into main, pushes, and deletes the branch: requires explicit Human Owner approval.'],
 ];
 
 const FEATURE_BRANCH_RE = /^(feat|fix)\/[\w.\-/]+$/;
