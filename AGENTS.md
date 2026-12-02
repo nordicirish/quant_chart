@@ -5,7 +5,7 @@ Stable, always-loaded invariants for this workspace. Keep under 200 lines and fr
 Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, upstream: lewiswjackson.com / part-timequant.com, MIT; unmodified base at tag `upstream-v1.0.0`) plus this governance layer. Local changes vs upstream are also scripted in `tools/patches/`. The app is zero-dependency Node 18+: no `npm install`, no build step.
 
 ## 1. Authority & Roles
-- **Human Owner** holds exclusive authority over stage scope, Protected Assets (Protocol 06), upstream-source edits, updates/installs, and every Git write.
+- **Human Owner** holds exclusive authority over stage scope, Protected Assets (Protocol 06), merges to `main`, updates/installs, and every Git write.
 - **Architect / Reviewer** (high-reasoning model): read-only inspection, defines bounded delta-only stages (objective, authorised files, requirements, verification commands), audits the Implementer's diff and test evidence.
 - **Implementer** (bounded worker): edits ONLY authorised files, writes tests alongside changes, runs scope-proportional tests, never expands scope, never self-approves.
 - **Two-Pass Acceptance Cap:** one independent review per stage; only concrete runtime, security, or data-integrity defects trigger a single `.1` remediation pass. Verdicts: `ACCEPTED`, `ACCEPTED WITH LIMITATIONS`, `REMEDIATION REQUIRED`, `INCOMPLETE`, `BLOCKED`.
@@ -21,9 +21,9 @@ Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, u
 ## 3. Protected Assets (Protocol 06) — read-only to engineering agents
 - `quant-terminal/data/**` — the Owner's saved layouts, watchlists, drawings, alerts, paper account, imports, and `feeds.json` (personal market-data API keys: never read or print).
 - `quant-terminal/public/vendor/**` — third-party TradingView Lightweight Charts build (Apache-2.0); replace only with an Owner-approved, checksummed upstream release.
-- Upstream app source (`quant-terminal/server.js`, `lib/`, `public/`, `scripts/`, `test/`, `start.*`, `package.json`) — edits require an Owner-approved diff first (the guard hook prompts). `quant-terminal/custom/` is the Owner's extension area and is editable within stage scope.
+- Upstream app source (`quant-terminal/server.js`, `lib/`, `public/`, `scripts/`, `test/`, `start.*`, `package.json`) — edit freely within stage scope on `feat/*` / `fix/*` branches; on `main` (or a detached HEAD) the guard hook asks the Owner first. Changes reach `main` only by reviewed PR. `quant-terminal/custom/` is the Owner's extension area and is editable within stage scope.
 
-Never add a route or code path that places, arms, or modifies live/real-money orders. The PTQ connector (`lib/ptq.js`) may only make PTQ do LESS (kill switch, disarm). Never change indicator formulas in `public/lib/indicators.js` without `test/reference.test.js` passing and Owner sign-off.
+Never add a route or code path that places, arms, or modifies live/real-money orders. The upstream PTQ connector was removed locally; never reintroduce it. Never change indicator formulas in `public/lib/indicators.js` without `test/reference.test.js` passing and Owner sign-off.
 
 ## 4. Non-Negotiable Code Invariants
 1. **Loopback only:** the server binds `127.0.0.1` (`HOST` default). Never default to `0.0.0.0`; keep the `allowed()` Host check and the `x-qt` header + same-origin check on every non-GET route.
@@ -63,7 +63,7 @@ Always `node scripts/...`, never `npm run ...`. Never `npm install`, never `sudo
 
 ## 7. Specialist Roles (`.claude/agents/`)
 - `architecture-subagent` (read-only) — dependency/boundary audits, delta-only stage plans
-- `node-engineer-subagent` — implements approved changes in `custom/`, and upstream files only with an approved diff
+- `node-engineer-subagent` — implements approved changes in `custom/`, `tools/`, and app source on `feat/*` / `fix/*` branches
 - `security-subagent` (read-only) — runs `tools/audit-security.mjs`, inspects binding, network, fs, process use
 - `testing-subagent` — authors `node:test` suites, runs the stage gate
 - `documentation-subagent` — keeps root `README.md`, `HANDOFF.md` template, and governance docs in sync
@@ -79,4 +79,4 @@ Always `node scripts/...`, never `npm run ...`. Never `npm install`, never `sudo
 - Map large files (`lib/providers.js`, `public/js/panels.js`, `public/lib/indicators.js`, `public/js/chart.js`) with one search before reading targeted ranges. Never open `public/vendor/*.js` or `test/fixtures/*.json` whole.
 
 ## 9. Done Criteria
-`node tools/stage-gate.mjs` exits `0` (offline tests, security audit, manifest parity, protected-asset check), evidence is `path:line` + ≤20 output lines, and the diff stays uncommitted for Human Owner sign-off. `tools/hook-pre-tool-guard.mjs` (PreToolUse) hard-blocks protected-asset/secret/generated-file writes, secret reads, `npm install`, `sudo`, and destructive git; upstream-source edits and git writes prompt for approval.
+`node tools/stage-gate.mjs` exits `0` (offline tests, security audit, manifest parity, protected-asset check), evidence is `path:line` + ≤20 output lines, and the diff stays uncommitted for Human Owner sign-off. `tools/hook-pre-tool-guard.mjs` (PreToolUse) hard-blocks protected-asset/secret/generated-file writes, secret reads, `npm install`, `sudo`, and destructive git; app-source edits prompt only off `feat/*` / `fix/*` branches, and git writes always prompt.

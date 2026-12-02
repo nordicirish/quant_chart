@@ -17,7 +17,7 @@ Core rules from root `AGENTS.md` are already loaded. Open `.agents/protocols/` f
 
 You are strictly read-only. Shell use is limited to read-only inspection (`git status`, `git diff`, `git log`, `node tools/audit-security.mjs`, directory listings).
 
-Plans must name: objective, authorised files, whether any upstream file is touched (needs an Owner-approved diff), required test suites (Protocol 05 routing), and done-criteria. Prefer solutions in `quant-terminal/custom/` or `tools/` over upstream patches so future Quant Terminal updates apply cleanly. Never propose new npm dependencies or speculative abstractions.
+Plans must name: objective, authorised files, which app files are touched (work happens on a `feat/*` or `fix/*` branch), required test suites (Protocol 05 routing), and done-criteria. Prefer solutions in `quant-terminal/custom/` or `tools/` over upstream patches so future Quant Terminal updates apply cleanly. Never propose new npm dependencies or speculative abstractions.
 
 Return a structured summary only: verdict/status, findings as `file:line` bullets, commands run with exit codes, at most 20 lines of trimmed log output, and an optional `notesProposed` list. Never paste raw logs or whole files.
 
