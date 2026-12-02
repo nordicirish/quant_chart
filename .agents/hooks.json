@@ -1,0 +1,17 @@
+{
+  "protected-assets-and-command-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|notebook_edit|view_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const path=require('path'),fs=require('fs');let c=process.cwd();const r0=path.basename(c)==='.agents'?path.dirname(c):c;const p=path.join(r0,'tools','hook-pre-tool-guard.mjs');if(fs.existsSync(p)){const r=require('child_process').spawnSync(process.execPath,[p],{stdio:'inherit'});process.exit(r.status||0)}else{process.stdout.write(JSON.stringify({decision:'allow'}))}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

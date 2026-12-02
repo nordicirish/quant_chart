@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Read|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const path=require('path'),fs=require('fs');const p=path.join(process.env.CLAUDE_PROJECT_DIR||process.cwd(),'tools','hook-pre-tool-guard.mjs');if(fs.existsSync(p)){const r=require('child_process').spawnSync(process.execPath,[p],{stdio:'inherit'});process.exit(r.status||0)}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

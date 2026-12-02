@@ -1,0 +1,20 @@
+# Session state
+HANDOFF.md
+
+# Quant Terminal runtime data (Protected: saved charts, alerts, paper account, API keys)
+quant-terminal/data/
+quant-terminal/custom/signal-*.js
+
+# Install staging / temp archives
+quant-terminal-staging/
+*.zip
+*.tar.gz
+*.tmp
+
+# Secrets
+.env
+.env.*
+
+node_modules/
+.DS_Store
+.claude/settings.local.json
