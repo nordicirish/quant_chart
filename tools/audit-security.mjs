@@ -26,8 +26,9 @@ const DOMAINS = {
   news: ['cointelegraph.com', 'decrypt.co'],
   alerts: ['api.telegram.org'],
   local: ['localhost', '127.0.0.1'],
-  linksOnly: ['part-timequant.com', 'www.part-timequant.com', 'www.skool.com', 'nodejs.org', 'www.tradingview.com', 'www.w3.org', 'www.apache.org', 'github.com'],
-  browserFetched: ['fonts.googleapis.com', 'fonts.gstatic.com'],
+  linksOnly: ['part-timequant.com', 'www.part-timequant.com', 'nodejs.org', 'www.tradingview.com', 'www.w3.org', 'www.apache.org', 'github.com'],
+  // Known upstream hosts that tools/patches/ removes locally: WARN until the patches are applied.
+  removedByPatch: ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.skool.com'],
 };
 const KNOWN = new Map(Object.entries(DOMAINS).flatMap(([k, v]) => v.map((d) => [d, k])));
 // Reviewed child_process / dynamic-import sites (file -> reason).
@@ -110,7 +111,7 @@ const add = (name, status, notes) => report.push({ name, status, notes });
   for (const [d, where] of [...hosts].sort()) {
     const cat = KNOWN.get(d);
     if (!cat) { status = 'FAIL'; notes.push(`UNREVIEWED ${d} @ ${where.slice(0, 3).join(', ')}`); }
-    else if (cat === 'browserFetched') { if (status === 'PASS') status = 'WARN'; notes.push(`${d} (browser loads web fonts: your IP is visible to Google) @ ${where[0]}`); }
+    else if (cat === 'removedByPatch') { if (status === 'PASS') status = 'WARN'; notes.push(`${d} present (removed locally by tools/patches/*.mjs: apply them) @ ${where[0]}`); }
   }
   notes.push(`${hosts.size} hosts: ${Object.keys(DOMAINS).map((k) => `${k} ${[...hosts.keys()].filter((d) => KNOWN.get(d) === k).length}`).join(', ')}`);
   for (const p of find(/method:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/)) {
