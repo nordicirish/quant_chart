@@ -1,8 +1,8 @@
 # HANDOFF — [milestone name]
 
-> Gitignored session handoff. Rewrite in place at milestone boundaries only (handover skill). Hard cap: 3,000 tokens. No secrets, keys, balances, or data/ contents.
+> Gitignored session handoff. The AUTO block refreshes itself (every agent turn, after finish-branch); rewrite the sections below it at milestone boundaries (handover skill). Hard cap: 3,000 tokens. No secrets, keys, balances, or data/ contents.
 
-**Updated:** [YYYY-MM-DD] · **Git:** [HEAD sha / no git] · **Quant Terminal:** v[version] (sha256 [first 12]) · **Working tree:** [clean / modified]
+**Repo:** [remote URL] · **Release zip sha256:** [first 12]…
 
 ## Active milestone
 [One or two sentences: what is being delivered and the acceptance criterion.]

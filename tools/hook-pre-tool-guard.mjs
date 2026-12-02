@@ -39,7 +39,14 @@ const DENY_CMD = [
   [/\b(?:Set-Content|Add-Content|Out-File|Remove-Item|Clear-Content|rm|del|mv|Move-Item|cp|Copy-Item)\b[^\n;|]*quant-terminal[/\\]data\b/i, 'Shell mutation of Protected Asset quant-terminal/data/ is prohibited (Protocol 06).'],
   [/\b(?:cat|type|Get-Content|gc|more|less|head|tail|Select-String|sls|grep)\b[^\n;|]*(?:\.env\b|feeds\.json|license\.json|[/\\]\.ssh[/\\])/i, 'Reading secret files (.env, feeds.json, license.json, .ssh) is prohibited (Protocol 03).'],
 ];
+// Creating feat/* or fix/* branches needs no approval. These segments are removed before the ASK
+// rules run, so anything else chained in the same command is still checked. Force variants
+// (checkout -B, switch -C, branch -f/-D/-m) are not matched and still ask.
+const ALLOW_CMD = [
+  new RegExp(GIT + String.raw`(?:switch\s+(?:-c|--create)|checkout\s+-b|branch)\s+(?:feat|fix)\/[\w.\-/]+(?:\s+(?!-)[\w.\-/]+)?(?=\s*(?:$|[;|&\n)]))`, 'g'), // case-sensitive: -B / -C force-reset variants must not match
+];
 const ASK_CMD = [
+  [new RegExp(GIT + String.raw`branch\s+(?:-[a-zA-Z]*[dDfmMcC]|--(?:delete|force|move|copy)\b)`), 'Deleting, moving or force-resetting a branch requires explicit Human Owner approval.'],
   [new RegExp(GIT + String.raw`(?:init|add|commit|push|merge|pull|rebase|checkout|switch|cherry-pick|tag|stash)\b`, 'i'), 'Git write/branch operation requires explicit Human Owner approval.'],
   [/(?:\bpip3?(?:\.exe)?|-m\s+pip)\s+install\b|\bwinget\s+install\b|\bbrew\s+install\b/i, 'Software installation requires explicit Human Owner approval.'],
   [/tools[/\\]finish-branch\.mjs(?![^\n;|]*--check)/i, 'finish-branch merges into main, pushes, and deletes the branch: requires explicit Human Owner approval.'],
@@ -101,7 +108,8 @@ export function checkShell(cmd) {
     .replace(/(?:-m|--message)\s+"(?:\\.|[^"\\])*"/g, '-m ""')
     .replace(/(?:-m|--message)\s+'[^']*'/g, "-m ''");
   for (const [re, why] of DENY_CMD) if (re.test(s)) return ['deny', why];
-  for (const [re, why] of ASK_CMD) if (re.test(s)) return ['ask', why];
+  const rest = ALLOW_CMD.reduce((acc, re) => acc.replace(re, (m) => m.replace(/git(?:\.exe)?[\s\S]*$/i, ':')), s);
+  for (const [re, why] of ASK_CMD) if (re.test(rest)) return ['ask', why];
   return ['allow', ''];
 }
 

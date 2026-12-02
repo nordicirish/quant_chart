@@ -80,6 +80,28 @@ test('shell rules', () => {
   assert.equal(checkShell('node tools/finish-branch.mjs --check')[0], 'allow');
 });
 
+test('creating feat/* and fix/* branches needs no approval; everything else still checked', () => {
+  for (const c of [
+    'git switch -c feat/new-chart',
+    'git switch --create fix/yahoo-gap main',
+    'git checkout -b feat/a/b origin/main',
+    'git branch fix/x',
+    'Set-Location c:\\repo; git switch -c feat/x',
+    'cd repo && git switch -c feat/x && git status',
+  ]) assert.equal(checkShell(c)[0], 'allow', c);
+  for (const c of [
+    'git switch -c feat/x; git push origin main',
+    'git switch -c feat/x && git commit -m "wip"',
+    'git switch main',
+    'git switch -c experiment/x',
+    'git checkout -B feat/x',
+    'git switch -C feat/x',
+    'git branch -D feat/x',
+    'git branch -f feat/x HEAD~3',
+  ]) assert.equal(checkShell(c)[0], 'ask', c);
+  assert.equal(checkShell('git switch -c feat/x; git reset --hard HEAD')[0], 'deny');
+});
+
 test('runtime contracts', () => {
   const claude = evaluate(JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: win('quant-terminal', 'data', 'a.json') } }));
   assert.equal(claude.hookSpecificOutput.permissionDecision, 'deny');

@@ -15,7 +15,8 @@ Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, u
 ## 2. Git Policy
 - **Allowed (read-only):** `git status --short`, `git rev-parse HEAD`, `git branch --show-current`, `git diff`, `git log`.
 - **Only on explicit Human Owner request:** `git init`, `git add`, `git commit`, `git push` (never `--force`, never staging `quant-terminal/data/`, `HANDOFF.md`, or secrets).
-- **Never run autonomously:** `reset --hard`, `clean -f`, `commit --amend`, `rebase`, `checkout`/`switch`, `merge`, `pull`. Leave the diff in the working tree and supply a commit message.
+- **Allowed without approval:** creating a `feat/*` or `fix/*` branch (`git switch -c feat/x [start]`, `git checkout -b fix/y`, `git branch feat/z`). Force variants (`-B`, `-C`, `branch -f/-D/-m`) still ask.
+- **Never run autonomously:** `reset --hard`, `clean -f`, `commit --amend`, `rebase`, switching to existing branches, `merge`, `pull`. Leave the diff in the working tree and supply a commit message.
 - **Branches:** `main` = upstream release + approved local changes, always gate-green. Solo repo, no pull requests: work happens on `feat/*` / `fix/*` branches off `main`, finished with `node tools/finish-branch.mjs` (Owner-approved; runs the stage gate, merges `--no-ff`, pushes, deletes the branch locally and on GitHub). Merged branches must not linger: the stage gate WARNs on any (`--check`). Tags `upstream-vX.Y.Z` mark unmodified upstream imports; never move or delete them. Updates land on an `upstream/vX.Y.Z` branch cut from the previous upstream tag, then merge into `main` (see `README.md`).
 
 ## 3. Protected Assets (Protocol 06) — read-only to engineering agents
