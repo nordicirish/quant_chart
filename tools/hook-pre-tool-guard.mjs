@@ -2,8 +2,9 @@
 // Dual-runtime PreToolUse guard for quant_chart (ported from gemini_cli_subagent_system).
 //
 //   DENY  writes to Protected Assets (quant-terminal/data/**, public/vendor/**), secrets,
-//         generated .agents mirrors; reads of secret files; npm install; sudo; destructive git.
-//   ASK   edits to Quant Terminal app source on main / detached / unknown branches, git writes.
+//         generated .agents mirrors; reads of secret files; npm install; sudo; force-push.
+//   ASK   edits to Quant Terminal app source on main / detached / unknown branches; git push and
+//         GitHub-writing gh commands (incl. tools/finish-branch.mjs unless --no-push). Other git is free.
 //   ALLOW app source edits on feat/* and fix/* branches (main stays protected; changes reach it via tools/finish-branch.mjs).
 //
 // Contracts (auto-detected from stdin JSON):
@@ -28,28 +29,22 @@ const SECRET_RE = /(^|\/)(\.env(\..*)?|credentials\.json|token\.json|feeds\.json
 const GENERATED_PREFIXES = ['.agents/agents/', '.agents/rules/', '.agents/skills/'];
 const UPSTREAM_RE = /^quant-terminal\/(server\.js|package\.json|start\.(bat|command|sh)|(lib|public|scripts|test|docs|examples|\.github)\/)/i;
 
+// Git policy (AGENTS.md §2): local git is unrestricted for agents. Only publishing to GitHub is gated:
+// git push and GitHub-writing gh commands ask; force-push is denied.
 const GIT = String.raw`(?:^|[;|&\n(])\s*(?:&\s*)?git(?:\.exe)?(?:\s+-C\s+\S+)*\s+`;
+const SEG = String.raw`[^\n;|&]*`; // rest of this command segment
 const DENY_CMD = [
-  [new RegExp(GIT + String.raw`push\b[^\n;|]*(?:--force\b|--force-with-lease\b|\s-f(?:\s|$))`, 'i'), 'Force-push is prohibited by the Git Policy (AGENTS.md §2).'],
-  [new RegExp(GIT + String.raw`reset\s+--hard\b`, 'i'), '`git reset --hard` is prohibited (AGENTS.md §2).'],
-  [new RegExp(GIT + String.raw`clean\s+-[a-zA-Z]*f`, 'i'), '`git clean -f` is prohibited (AGENTS.md §2).'],
-  [new RegExp(GIT + String.raw`commit\b[^\n;|]*--amend\b`, 'i'), '`git commit --amend` is prohibited (AGENTS.md §2).'],
+  [new RegExp(GIT + String.raw`push\b` + SEG + String.raw`(?:--force\b|--force-with-lease\b|--force-if-includes\b|\s-[a-zA-Z]*f[a-zA-Z]*(?=\s|$)|\s\+[\w./-]+)`, 'i'), 'Force-push is prohibited (AGENTS.md §2).'],
   [/\bnpm(?:\.cmd)?\s+(?:install|i|ci|add|update|uninstall)\b/i, 'Quant Terminal is zero-dependency: `npm install` is prohibited (AGENTS.md §4.2).'],
   [/(?:^|[;|&\n]\s*)sudo\b|Start-Process\b[^\n;|]*-Verb\s+RunAs/i, 'Admin/sudo elevation is prohibited.'],
   [/\b(?:Set-Content|Add-Content|Out-File|Remove-Item|Clear-Content|rm|del|mv|Move-Item|cp|Copy-Item)\b[^\n;|]*quant-terminal[/\\]data\b/i, 'Shell mutation of Protected Asset quant-terminal/data/ is prohibited (Protocol 06).'],
   [/\b(?:cat|type|Get-Content|gc|more|less|head|tail|Select-String|sls|grep)\b[^\n;|]*(?:\.env\b|feeds\.json|license\.json|[/\\]\.ssh[/\\])/i, 'Reading secret files (.env, feeds.json, license.json, .ssh) is prohibited (Protocol 03).'],
 ];
-// Creating feat/* or fix/* branches needs no approval. These segments are removed before the ASK
-// rules run, so anything else chained in the same command is still checked. Force variants
-// (checkout -B, switch -C, branch -f/-D/-m) are not matched and still ask.
-const ALLOW_CMD = [
-  new RegExp(GIT + String.raw`(?:switch\s+(?:-c|--create)|checkout\s+-b|branch)\s+(?:feat|fix)\/[\w.\-/]+(?:\s+(?!-)[\w.\-/]+)?(?=\s*(?:$|[;|&\n)]))`, 'g'), // case-sensitive: -B / -C force-reset variants must not match
-];
 const ASK_CMD = [
-  [new RegExp(GIT + String.raw`branch\s+(?:-[a-zA-Z]*[dDfmMcC]|--(?:delete|force|move|copy)\b)`), 'Deleting, moving or force-resetting a branch requires explicit Human Owner approval.'],
-  [new RegExp(GIT + String.raw`(?:init|add|commit|push|merge|pull|rebase|checkout|switch|cherry-pick|tag|stash)\b`, 'i'), 'Git write/branch operation requires explicit Human Owner approval.'],
+  [new RegExp(GIT + String.raw`push\b`, 'i'), 'Pushing to GitHub requires explicit Human Owner approval (AGENTS.md §2).'],
+  [/(?:^|[;|&\n(])\s*gh(?:\.exe)?\s+(?:pr\s+(?:create|merge|close|reopen|edit|comment|review|ready)|repo\s+(?:create|delete|edit|sync|rename|archive|unarchive|fork)|release\s+(?:create|delete|edit|upload)|issue\s+(?:create|close|reopen|edit|comment|delete|transfer)|workflow\s+(?:run|enable|disable)|secret\s+(?:set|delete)|variable\s+(?:set|delete)|api\b[^\n;|&]*(?:-X|--method)\s*(?:POST|PUT|PATCH|DELETE)\b)/i, 'Writing to GitHub requires explicit Human Owner approval (AGENTS.md §2).'],
+  [/tools[/\\]finish-branch\.mjs(?![^\n;|&]*--(?:check|no-push)\b)/i, 'finish-branch pushes main to GitHub: requires explicit Human Owner approval (use --no-push to merge locally only).'],
   [/(?:\bpip3?(?:\.exe)?|-m\s+pip)\s+install\b|\bwinget\s+install\b|\bbrew\s+install\b/i, 'Software installation requires explicit Human Owner approval.'],
-  [/tools[/\\]finish-branch\.mjs(?![^\n;|]*--check)/i, 'finish-branch merges into main, pushes, and deletes the branch: requires explicit Human Owner approval.'],
 ];
 
 const FEATURE_BRANCH_RE = /^(feat|fix)\/[\w.\-/]+$/;
@@ -108,8 +103,7 @@ export function checkShell(cmd) {
     .replace(/(?:-m|--message)\s+"(?:\\.|[^"\\])*"/g, '-m ""')
     .replace(/(?:-m|--message)\s+'[^']*'/g, "-m ''");
   for (const [re, why] of DENY_CMD) if (re.test(s)) return ['deny', why];
-  const rest = ALLOW_CMD.reduce((acc, re) => acc.replace(re, (m) => m.replace(/git(?:\.exe)?[\s\S]*$/i, ':')), s);
-  for (const [re, why] of ASK_CMD) if (re.test(rest)) return ['ask', why];
+  for (const [re, why] of ASK_CMD) if (re.test(s)) return ['ask', why];
   return ['allow', ''];
 }
 

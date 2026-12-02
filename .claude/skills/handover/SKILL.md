@@ -24,7 +24,7 @@ Working tree: Clean / Modified ([files])
 
 1. Implementation — Objective · Changes · Files · Deviations/blockers
 2. Tests — node tools/stage-gate.mjs: [pass/fail counts, exit code]
-3. Integrity — data/: untouched · vendor/: matches baseline · Upstream patches: None / [list] · Git writes: None
+3. Integrity — data/: untouched · vendor/: matches baseline · Upstream patches: None / [list] · Pushed to GitHub: Yes / No
 4. Outstanding issues — None / [list]
 5. Proposed commit message — [conventional-commit subject + body for the Owner]
 

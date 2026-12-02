@@ -28,4 +28,4 @@ Add `--live` when providers, feeds, or the server changed (runs `scripts/doctor.
 4. Manifest parity: `PASS` / `FAIL`
 5. Tests: commands, pass/fail counts, exit codes (failing output trimmed)
 6. Verdict: `ACCEPTED`, `ACCEPTED WITH LIMITATIONS`, or `REMEDIATION REQUIRED`
-7. Owner Git commands (if a repo exists): exact `git add <paths>` and `git commit -m "..."` for the Owner to run
+7. Git: the commit(s) made on the branch, and whether it is ready for `node tools/finish-branch.mjs` (the push needs Owner approval)

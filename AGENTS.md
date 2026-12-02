@@ -5,7 +5,7 @@ Stable, always-loaded invariants for this workspace. Keep under 200 lines and fr
 Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, upstream: lewiswjackson.com / part-timequant.com, MIT; unmodified base at tag `upstream-v1.0.0`) plus this governance layer. Local changes vs upstream are also scripted in `tools/patches/`. The app is zero-dependency Node 18+: no `npm install`, no build step.
 
 ## 1. Authority & Roles
-- **Human Owner** holds exclusive authority over stage scope, Protected Assets (Protocol 06), merges to `main`, updates/installs, and every Git write.
+- **Human Owner** holds exclusive authority over stage scope, Protected Assets (Protocol 06), updates/installs, and every push to GitHub.
 - **Architect / Reviewer** (high-reasoning model): read-only inspection, defines bounded delta-only stages (objective, authorised files, requirements, verification commands), audits the Implementer's diff and test evidence.
 - **Implementer** (bounded worker): edits ONLY authorised files, writes tests alongside changes, runs scope-proportional tests, never expands scope, never self-approves.
 - **Two-Pass Acceptance Cap:** one independent review per stage; only concrete runtime, security, or data-integrity defects trigger a single `.1` remediation pass. Verdicts: `ACCEPTED`, `ACCEPTED WITH LIMITATIONS`, `REMEDIATION REQUIRED`, `INCOMPLETE`, `BLOCKED`.
@@ -13,10 +13,9 @@ Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, u
 - **Instruction precedence (fail-closed):** Protocols 03 and 06 > this file and Protocols 01, 02, 04, 05 > subagent manifests > session prompts and `HANDOFF.md`.
 
 ## 2. Git Policy
-- **Allowed (read-only):** `git status --short`, `git rev-parse HEAD`, `git branch --show-current`, `git diff`, `git log`.
-- **Only on explicit Human Owner request:** `git init`, `git add`, `git commit`, `git push` (never `--force`, never staging `quant-terminal/data/`, `HANDOFF.md`, or secrets).
-- **Allowed without approval:** creating a `feat/*` or `fix/*` branch (`git switch -c feat/x [start]`, `git checkout -b fix/y`, `git branch feat/z`). Force variants (`-B`, `-C`, `branch -f/-D/-m`) still ask.
-- **Never run autonomously:** `reset --hard`, `clean -f`, `commit --amend`, `rebase`, switching to existing branches, `merge`, `pull`. Leave the diff in the working tree and supply a commit message.
+- **Local git is unrestricted:** agents may branch, switch, add, commit (incl. `--amend`), merge, rebase, reset, stash, tag, and delete local branches without asking. Commit with clear conventional-commit messages; never stage `quant-terminal/data/`, `HANDOFF.md`, or secrets.
+- **Publishing to GitHub asks the Owner:** `git push` (any form), `node tools/finish-branch.mjs` without `--no-push`, and `gh` commands that write to GitHub (PRs, merges, repo settings, releases, issues, `gh api` POST/PUT/PATCH/DELETE).
+- **Never:** force-push (`--force`, `--force-with-lease`, `-f`, `+ref`) — denied by the guard. Never rewrite history that is already on GitHub.
 - **Branches:** `main` = upstream release + approved local changes, always gate-green. Solo repo, no pull requests: work happens on `feat/*` / `fix/*` branches off `main`, finished with `node tools/finish-branch.mjs` (Owner-approved; runs the stage gate, merges `--no-ff`, pushes, deletes the branch locally and on GitHub). Merged branches must not linger: the stage gate WARNs on any (`--check`). Tags `upstream-vX.Y.Z` mark unmodified upstream imports; never move or delete them. Updates land on an `upstream/vX.Y.Z` branch cut from the previous upstream tag, then merge into `main` (see `README.md`).
 
 ## 3. Protected Assets (Protocol 06) — read-only to engineering agents
@@ -80,4 +79,4 @@ Always `node scripts/...`, never `npm run ...`. Never `npm install`, never `sudo
 - Map large files (`lib/providers.js`, `public/js/panels.js`, `public/lib/indicators.js`, `public/js/chart.js`) with one search before reading targeted ranges. Never open `public/vendor/*.js` or `test/fixtures/*.json` whole.
 
 ## 9. Done Criteria
-`node tools/stage-gate.mjs` exits `0` (offline tests, security audit, manifest parity, protected-asset check), evidence is `path:line` + ≤20 output lines, and the diff stays uncommitted for Human Owner sign-off. `tools/hook-pre-tool-guard.mjs` (PreToolUse) hard-blocks protected-asset/secret/generated-file writes, secret reads, `npm install`, `sudo`, and destructive git; app-source edits prompt only off `feat/*` / `fix/*` branches, and git writes always prompt.
+`node tools/stage-gate.mjs` exits `0` (offline tests, security audit, manifest parity, protected-asset check), evidence is `path:line` + ≤20 output lines, and the work is committed on its branch; the Owner approves the push. `tools/hook-pre-tool-guard.mjs` (PreToolUse) hard-blocks protected-asset/secret/generated-file writes, secret reads, `npm install`, `sudo`, and force-push; app-source edits prompt only off `feat/*` / `fix/*` branches, and pushes to GitHub always prompt. Other git is free.
