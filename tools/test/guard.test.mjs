@@ -68,38 +68,39 @@ test('generated mirrors and secrets denied', () => {
 test('shell rules', () => {
   assert.equal(checkShell('cd quant-terminal; npm install')[0], 'deny');
   assert.equal(checkShell('npm i lodash')[0], 'deny');
-  assert.equal(checkShell('git reset --hard HEAD')[0], 'deny');
-  assert.equal(checkShell('git push --force origin main')[0], 'deny');
   assert.equal(checkShell('Remove-Item -Recurse quant-terminal\\data')[0], 'deny');
   assert.equal(checkShell('cat .env')[0], 'deny');
-  assert.equal(checkShell('git commit -m "npm install sudo"')[0], 'ask');
+  assert.equal(checkShell('git commit -m "npm install sudo"')[0], 'allow');
   assert.equal(checkShell('node scripts/check.js')[0], 'allow');
   assert.equal(checkShell('npm run test')[0], 'allow');
-  assert.equal(checkShell('node tools/finish-branch.mjs')[0], 'ask');
-  assert.equal(checkShell('node tools\\finish-branch.mjs feat/x --no-push')[0], 'ask');
-  assert.equal(checkShell('node tools/finish-branch.mjs --check')[0], 'allow');
 });
 
-test('creating feat/* and fix/* branches needs no approval; everything else still checked', () => {
+test('local git is unrestricted', () => {
   for (const c of [
-    'git switch -c feat/new-chart',
-    'git switch --create fix/yahoo-gap main',
-    'git checkout -b feat/a/b origin/main',
-    'git branch fix/x',
-    'Set-Location c:\\repo; git switch -c feat/x',
-    'cd repo && git switch -c feat/x && git status',
+    'git init', 'git add -A', 'git commit -m "x"', 'git commit --amend --no-edit',
+    'git switch main', 'git switch -c experiment/x', 'git checkout -B feat/x', 'git branch -D feat/x',
+    'git merge --no-ff feat/x', 'git rebase main', 'git reset --hard HEAD~1', 'git clean -fd',
+    'git stash', 'git tag v1', 'git cherry-pick abc123', 'git pull --ff-only', 'git fetch --prune',
+    'Set-Location c:\\repo; git switch -c feat/x && git commit -qm wip',
+    'node tools/finish-branch.mjs --no-push', 'node tools/finish-branch.mjs --check',
+    'gh pr list', 'gh pr view 1', 'gh api repos/o/r', 'gh repo view',
   ]) assert.equal(checkShell(c)[0], 'allow', c);
+});
+
+test('publishing to GitHub asks; force-push denied', () => {
   for (const c of [
-    'git switch -c feat/x; git push origin main',
-    'git switch -c feat/x && git commit -m "wip"',
-    'git switch main',
-    'git switch -c experiment/x',
-    'git checkout -B feat/x',
-    'git switch -C feat/x',
-    'git branch -D feat/x',
-    'git branch -f feat/x HEAD~3',
+    'git push', 'git push -u origin feat/x', 'git push origin --delete feat/x', 'git push --tags',
+    'git switch -c feat/x; git push origin main', 'git -C repo push',
+    'node tools/finish-branch.mjs', 'node tools\\finish-branch.mjs feat/x',
+    'gh pr create --fill', 'gh pr merge 1 --merge', 'gh repo create x --public', 'gh release create v1',
+    'gh api -X PATCH repos/o/r -F delete_branch_on_merge=true', 'gh api repos/o/r --method DELETE',
   ]) assert.equal(checkShell(c)[0], 'ask', c);
-  assert.equal(checkShell('git switch -c feat/x; git reset --hard HEAD')[0], 'deny');
+  for (const c of [
+    'git push --force origin main', 'git push -f', 'git push origin main --force-with-lease',
+    'git push -uf origin main', 'git push origin +main',
+  ]) assert.equal(checkShell(c)[0], 'deny', c);
+  // A -f in a later, unrelated command must not be read as a force-push.
+  assert.equal(checkShell('git push origin main && git branch -f feat/x HEAD')[0], 'ask');
 });
 
 test('runtime contracts', () => {

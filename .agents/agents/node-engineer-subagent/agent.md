@@ -1,6 +1,6 @@
 ---
 name: node-engineer-subagent
-description: "Implements approved delta-only changes: custom indicators in quant-terminal/custom/, governance tooling in tools/, and Quant Terminal app source on feat/* or fix/* branches. Never commits, never touches data/ or vendor/."
+description: "Implements approved delta-only changes: custom indicators in quant-terminal/custom/, governance tooling in tools/, and Quant Terminal app source on feat/* or fix/* branches. May commit on its branch; never pushes, never touches data/ or vendor/."
 tools:
     - send_message
     - view_file
@@ -21,6 +21,6 @@ Modify only files listed in the approved stage scope. Node built-ins only; never
 
 Custom indicators: `export default { name, overlay, inputs, outputs, calc(bars, p, ta) }`, pure and look-ahead free (see `quant-terminal/docs/custom-indicators.md`).
 
-Run `node tools/stage-gate.mjs` once after all edits; never execute git writes.
+Run `node tools/stage-gate.mjs` once after all edits; commit your work on the branch with a conventional-commit message; never push.
 
 Return a structured summary only: verdict/status, findings as `file:line` bullets, commands run with exit codes, at most 20 lines of trimmed log output, and an optional `notesProposed` list. Never paste raw logs or whole files.
