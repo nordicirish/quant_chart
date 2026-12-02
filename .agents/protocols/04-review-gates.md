@@ -6,9 +6,9 @@
 Gate 1 Implementation ─► Gate 2 Automated tests ─► Gate 3 Independent review ─► Gate 4 Owner acceptance
 ```
 
-1. **Gate 1 — Implementation:** changes only within the approved scope; app source edited on a `feat/*` / `fix/*` branch, merged to `main` by PR after review.
+1. **Gate 1 — Implementation:** changes only within the approved scope; app source edited on a `feat/*` / `fix/*` branch, merged to `main` with `node tools/finish-branch.mjs` (gate, merge, push, delete branch).
 2. **Gate 2 — Automated verification:** `node tools/stage-gate.mjs` exits 0 (offline app tests, governance tests, security audit, manifest parity, protected-asset check). Add `--live` when a change touches data providers or the server (runs doctor + smoke against real feeds).
-3. **Gate 3 — Independent review:** `independent-reviewer-subagent` (or a different high-reasoning model) audits the diff and gate output under the Two-Pass Acceptance Cap. Verdicts in chat only: `ACCEPTED`, `ACCEPTED WITH LIMITATIONS`, `REMEDIATION REQUIRED`, `INCOMPLETE`, `BLOCKED`.
+3. **Gate 3 — Independent review (recommended for non-trivial changes; solo repo, no PRs):** `independent-reviewer-subagent` (or a different high-reasoning model) audits the diff and gate output under the Two-Pass Acceptance Cap. Verdicts in chat only: `ACCEPTED`, `ACCEPTED WITH LIMITATIONS`, `REMEDIATION REQUIRED`, `INCOMPLETE`, `BLOCKED`.
 4. **Gate 4 — Owner acceptance:** only the Owner commits, pushes, updates the app, and authorises the next stage.
 
 ## Fail-closed rejection

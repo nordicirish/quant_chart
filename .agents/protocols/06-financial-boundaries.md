@@ -5,7 +5,7 @@
 ## 1. Protected assets (read-only to engineering agents)
 - `quant-terminal/data/**` — saved state (`state.json`), alerts and alert log, paper-trading account, imported CSVs, `feeds.json` (API keys), `server.log`.
 - `quant-terminal/public/vendor/**` — TradingView Lightweight Charts build.
-- App source is edited only on `feat/*` / `fix/*` branches and reaches `main` by reviewed PR (see `AGENTS.md` §3).
+- App source is edited only on `feat/*` / `fix/*` branches and reaches `main` via `node tools/finish-branch.mjs` (see `AGENTS.md` §2–3).
 
 Updates replace upstream files but **never** `data/`. Agents may run app scripts that write `data/` as the app intends (`scripts/setup.js`, the running server) only when the Owner requested that action.
 

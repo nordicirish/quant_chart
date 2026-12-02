@@ -19,13 +19,15 @@ Compared with the unmodified release (tag `upstream-v1.0.0`; see `git diff upstr
 
 ## Branch workflow
 - `main` = upstream release + our changes, always passing `node tools/stage-gate.mjs`.
-- Develop on `feat/<name>` or `fix/<name>` branches off `main`; merge back via pull request after the stage gate and review.
+- Solo development, no pull requests. Develop on `feat/<name>` or `fix/<name>` branches off `main`.
+- Finish a branch with `node tools/finish-branch.mjs`: it runs the stage gate on the branch, merges into `main` (`--no-ff`), pushes, and deletes the branch locally and on GitHub. If the gate fails, nothing is merged.
+- `node tools/finish-branch.mjs --check` (also part of the stage gate) reports any merged branch that wasn't deleted. GitHub's "automatically delete head branches" is on as a backstop.
 - Tags `upstream-vX.Y.Z` mark each unmodified upstream import.
 
 ## Updating to a new upstream release
 1. Download to temp, verify SHA-256 against the published checksum, list the archive, extract to staging, and run `node tools/audit-security.mjs <staging>/quant-terminal`.
 2. `git switch -c upstream/vX.Y.Z upstream-v1.0.0` (the previous upstream tag), replace `quant-terminal/` except `data/` with the new release, commit, tag `upstream-vX.Y.Z`.
-3. `git switch main; git merge upstream/vX.Y.Z` — conflicts appear only where our changes touch the same code. `tools/patches/remove-marketing-and-extended-hours.mjs` documents the local changes and can re-apply them to a fresh tree.
+3. `node tools/finish-branch.mjs upstream/vX.Y.Z` (tag first: the branch is deleted afterwards) — merge conflicts appear only where our changes touch the same code. `tools/patches/remove-marketing-and-extended-hours.mjs` documents the local changes and can re-apply them to a fresh tree.
 4. `node tools/stage-gate.mjs --rebaseline`, then `cd quant-terminal; node scripts/check.js`.
 
 ## Governance layer

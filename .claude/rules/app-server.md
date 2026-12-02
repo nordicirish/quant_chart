@@ -7,7 +7,7 @@ paths:
 
 # Server & Data-Layer Invariants
 
-- Edit on a `feat/*` or `fix/*` branch (reaches `main` only by reviewed PR); on `main` the guard asks first. Keep changes to upstream code minimal so upstream merges stay easy.
+- Edit on a `feat/*` or `fix/*` branch (reaches `main` via `node tools/finish-branch.mjs`); on `main` the guard asks first. Keep changes to upstream code minimal so upstream merges stay easy.
 - `HOST` defaults to `127.0.0.1`. Keep `allowed()` intact: Host allowlist, `x-qt: 1` header and same-origin `Origin` on every non-GET route.
 - New routes: GET for reads; any write route sits behind `allowed()` and never accepts file paths from the client (use `slug()` / `cleanName()` / `path.basename()`).
 - Persistence only through `lib/store.js` `read`/`write` (atomic temp + rename). Never write `data/` directly.

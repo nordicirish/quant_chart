@@ -75,6 +75,9 @@ test('shell rules', () => {
   assert.equal(checkShell('git commit -m "npm install sudo"')[0], 'ask');
   assert.equal(checkShell('node scripts/check.js')[0], 'allow');
   assert.equal(checkShell('npm run test')[0], 'allow');
+  assert.equal(checkShell('node tools/finish-branch.mjs')[0], 'ask');
+  assert.equal(checkShell('node tools\\finish-branch.mjs feat/x --no-push')[0], 'ask');
+  assert.equal(checkShell('node tools/finish-branch.mjs --check')[0], 'allow');
 });
 
 test('runtime contracts', () => {
