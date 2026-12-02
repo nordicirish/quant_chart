@@ -2,7 +2,7 @@
 
 Stable, always-loaded invariants for this workspace. Keep under 200 lines and free of session state: active work lives in gitignored `HANDOFF.md` (via the `handover` skill); path-scoped lessons live in `.claude/rules/` (mirrored to `.agents/rules/`).
 
-Workspace = a local install of **Quant Terminal** (`quant-terminal/`, upstream: lewiswjackson.com / part-timequant.com, MIT) plus this governance layer. The app is zero-dependency Node 18+: no `npm install`, no build step.
+Workspace = a tracked, modified fork of **Quant Terminal** (`quant-terminal/`, upstream: lewiswjackson.com / part-timequant.com, MIT; unmodified base at tag `upstream-v1.0.0`) plus this governance layer. Local changes vs upstream are also scripted in `tools/patches/`. The app is zero-dependency Node 18+: no `npm install`, no build step.
 
 ## 1. Authority & Roles
 - **Human Owner** holds exclusive authority over stage scope, Protected Assets (Protocol 06), upstream-source edits, updates/installs, and every Git write.
@@ -16,6 +16,7 @@ Workspace = a local install of **Quant Terminal** (`quant-terminal/`, upstream: 
 - **Allowed (read-only):** `git status --short`, `git rev-parse HEAD`, `git branch --show-current`, `git diff`, `git log`.
 - **Only on explicit Human Owner request:** `git init`, `git add`, `git commit`, `git push` (never `--force`, never staging `quant-terminal/data/`, `HANDOFF.md`, or secrets).
 - **Never run autonomously:** `reset --hard`, `clean -f`, `commit --amend`, `rebase`, `checkout`/`switch`, `merge`, `pull`. Leave the diff in the working tree and supply a commit message.
+- **Branches:** `main` = upstream release + approved local changes, always gate-green. Work happens on `feat/*` / `fix/*` branches off `main`, merged by PR after the stage gate and independent review. Tags `upstream-vX.Y.Z` mark unmodified upstream imports; never move or delete them. Updates land on an `upstream/vX.Y.Z` branch cut from the previous upstream tag, then merge into `main` (see `README.md`).
 
 ## 3. Protected Assets (Protocol 06) — read-only to engineering agents
 - `quant-terminal/data/**` — the Owner's saved layouts, watchlists, drawings, alerts, paper account, imports, and `feeds.json` (personal market-data API keys: never read or print).
