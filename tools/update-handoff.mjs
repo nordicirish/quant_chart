@@ -3,16 +3,18 @@
 //
 //   node tools/update-handoff.mjs               refresh the AUTO block (creates HANDOFF.md from the template if missing)
 //   node tools/update-handoff.mjs --quiet       same, no output
-//   node tools/update-handoff.mjs --stop-hook   Claude Code Stop hook: refresh, then, if main has new commits since the
-//                                               narrative was last synced, ask the agent (once) to update the narrative
+//   node tools/update-handoff.mjs --stop-hook   Stop hook for Claude Code AND Antigravity (runtime detected from stdin):
+//                                               refresh, then, if main has new commits since the narrative was last
+//                                               synced, ask the agent (once) to update the narrative
 //   node tools/update-handoff.mjs --mark-synced record that the narrative now reflects main's HEAD
 //
 // Two layers:
 //   AUTO block (between the AUTO markers): everything derivable from the repo: branch, HEAD, remote sync, working tree,
 //     version, base tag, local patches (+ summaries), app files changed vs upstream, open branches, last stage gate
 //     (+ failure details), recent commits on main. Rewritten on every run.
-//   Narrative (below the block): Active milestone, Locked decisions, Next steps. Needs judgment, so the Stop hook has the
-//     agent rewrite it whenever main has moved past the NARRATIVE-SYNCED marker, then run --mark-synced.
+//   Narrative (below the block): Active milestone, Locked decisions, Next steps. Needs judgment, so the Stop hook (Claude
+//     Code: decision "block"; Antigravity: decision "continue") has the agent rewrite it whenever main has moved past the
+//     NARRATIVE-SYNCED marker, then run --mark-synced.
 //
 // Reads git metadata, package.json, tools/patches/ and .agents/state/last-gate.json only: never data/, never secrets.
 // Never fails its caller: on any error HANDOFF.md is left as it was and the exit code is 0.
@@ -128,41 +130,81 @@ function withSync(doc, sha) {
 }
 const readStdin = () => { try { return fs.readFileSync(0, 'utf8'); } catch { return ''; } };
 
-try {
-  if (!fs.existsSync(path.join(ROOT, '.git'))) process.exit(0);
-  const mainHead = git('rev-parse', '--short', 'main');
-  let doc = withBlock(load());
+// ---------- Stop-hook decision (both runtimes) ----------
+// Claude Code (payload has hook_event_name): null = let it stop; {"decision":"block","reason"} = continue once.
+//   Loop guard: stop_hook_active is true when the agent is already continuing because of a Stop hook.
+// Antigravity (.agents/hooks.json): {"decision":"allow"} = stop; {"decision":"continue","reason"} = continue.
+//   Loop guards (same as gemini_cli_subagent_system's hook_stop_verify.py): continuationActive / executionNum > 0,
+//   terminal terminationReasons, and a 2-minute fingerprint file so an ignored request is not repeated.
+export const ANTIGRAVITY_SKIP_TERMINATION_REASONS = new Set(['USER_CANCELED', 'ERROR', 'MAX_INVOCATIONS', 'MAX_FORCED_INVOCATIONS']);
+export const DEDUPE_MS = 120_000;
 
-  if (mode === 'mark') {
-    save(withSync(doc, mainHead || 'none'));
-    console.log(`Narrative marked as synced with main@${mainHead}.`);
-    process.exit(0);
-  }
-  if (!SYNC_RE.test(doc)) doc = withSync(doc, mainHead || 'none'); // first run: start tracking from here
-  save(doc);
-
-  if (mode === 'stop') {
-    let payload = {};
-    try { payload = JSON.parse(readStdin() || '{}'); } catch { /* not from Claude Code */ }
-    // Ask at most once per stop: if the agent already continued because of this hook, let it stop.
-    if (payload.stop_hook_active) process.exit(0);
-    const synced = SYNC_RE.exec(doc)?.[1];
-    if (mainHead && synced && synced !== 'none' && synced !== mainHead) {
-      const since = lines(git('log', '--first-parent', '--format=%h %s', `${synced}..main`));
-      if (since.length) {
-        process.stdout.write(JSON.stringify({
-          decision: 'block',
-          reason: `HANDOFF.md narrative is behind main (${since.length} new commit(s) since ${synced}: ${since.slice(0, 6).join('; ')}). `
-            + 'Update the hand-written sections of HANDOFF.md (Active milestone, Locked decisions, Next steps; keep it under 3,000 tokens, '
-            + 'no secrets or data/ contents, do not touch the AUTO block), then run `node tools/update-handoff.mjs --mark-synced`. '
-            + 'Then finish your reply as normal.',
-        }));
-      }
-    }
-    process.exit(0);
-  }
-  if (!quiet) console.log('HANDOFF.md auto block refreshed.');
-} catch (e) {
-  if (!quiet) console.error(`HANDOFF.md not refreshed: ${e.message}`);
+export function narrativeRequest(synced, since) {
+  return `HANDOFF.md narrative is behind main (${since.length} new commit(s) since ${synced}: ${since.slice(0, 6).join('; ')}). `
+    + 'Update the hand-written sections of HANDOFF.md (Active milestone, Locked decisions, Next steps; keep it under 3,000 tokens, '
+    + 'no secrets or data/ contents, do not touch the AUTO block), then run `node tools/update-handoff.mjs --mark-synced`. '
+    + 'Then finish your reply as normal.';
 }
-process.exit(0);
+
+export function stopDecision(payload, { synced, since }, marker = null, now = Date.now()) {
+  const isClaude = payload && typeof payload === 'object' && 'hook_event_name' in payload;
+  const allow = isClaude ? null : { decision: 'allow' };
+  if (isClaude && payload.stop_hook_active) return allow;
+  if (!isClaude) {
+    if (payload?.continuationActive || (Number(payload?.executionNum) || 0) > 0) return allow;
+    if (ANTIGRAVITY_SKIP_TERMINATION_REASONS.has(payload?.terminationReason)) return allow;
+  }
+  if (!since?.length) { marker?.clear(); return allow; }
+  const reason = narrativeRequest(synced, since);
+  if (isClaude) return { decision: 'block', reason };
+  const fingerprint = `${payload?.conversationId || ''}|${synced}|${since[0]}`;
+  const prev = marker?.read();
+  if (prev?.fingerprint === fingerprint && now - (Number(prev.ts) || 0) < DEDUPE_MS) { marker.clear(); return allow; }
+  marker?.write({ fingerprint, ts: now });
+  return { decision: 'continue', reason };
+}
+
+const MARKER = path.join(ROOT, '.agents', 'state', 'handoff-stop-last.json');
+const fileMarker = {
+  read() { try { return JSON.parse(fs.readFileSync(MARKER, 'utf8')); } catch { return null; } },
+  write(v) { try { fs.mkdirSync(path.dirname(MARKER), { recursive: true }); fs.writeFileSync(MARKER, JSON.stringify(v)); } catch { /* best effort */ } },
+  clear() { try { fs.rmSync(MARKER, { force: true }); } catch { /* best effort */ } },
+};
+
+function main() {
+  let payload = {};
+  if (mode === 'stop') { try { payload = JSON.parse(readStdin() || '{}') || {}; } catch { payload = {}; } }
+  const isClaude = 'hook_event_name' in payload;
+  const emit = (d) => { if (mode === 'stop' && d) process.stdout.write(JSON.stringify(d)); };
+  try {
+    if (!fs.existsSync(path.join(ROOT, '.git'))) return emit(isClaude ? null : { decision: 'allow' });
+    const mainHead = git('rev-parse', '--short', 'main');
+    let doc = withBlock(load());
+
+    if (mode === 'mark') {
+      save(withSync(doc, mainHead || 'none'));
+      fileMarker.clear();
+      console.log(`Narrative marked as synced with main@${mainHead}.`);
+      return;
+    }
+    if (!SYNC_RE.test(doc)) doc = withSync(doc, mainHead || 'none'); // first run: start tracking from here
+    save(doc);
+
+    if (mode === 'stop') {
+      const synced = SYNC_RE.exec(doc)?.[1];
+      const since = mainHead && synced && synced !== 'none' && synced !== mainHead
+        ? lines(git('log', '--first-parent', '--format=%h %s', `${synced}..main`))
+        : [];
+      return emit(stopDecision(payload, { synced, since }, fileMarker));
+    }
+    if (!quiet) console.log('HANDOFF.md auto block refreshed.');
+  } catch (e) {
+    if (mode === 'stop') return emit(isClaude ? null : { decision: 'allow' });
+    if (!quiet) console.error(`HANDOFF.md not refreshed: ${e.message}`);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+  process.exit(0);
+}

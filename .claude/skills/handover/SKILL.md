@@ -10,7 +10,7 @@ description: Updates the narrative sections of the gitignored HANDOFF.md (Active
 | Layer | What | Who updates it |
 |---|---|---|
 | AUTO block (`<!-- AUTO:BEGIN … -->` … `<!-- AUTO:END -->`) | branch, HEAD, remote sync, working tree, version, base tag, app files changed vs upstream, local patches (ordered, with summaries), open branches, last stage gate (+ failure details), recent commits on main | `node tools/update-handoff.mjs`, automatically: Claude Code + Antigravity Stop hooks and `tools/finish-branch.mjs`. Never hand-edit it. |
-| Narrative (below the block) | Active milestone, Locked decisions, Next steps | The agent. The Claude Code Stop hook asks for it automatically (once) whenever `main` has moved past the `<!-- NARRATIVE-SYNCED: sha -->` marker. |
+| Narrative (below the block) | Active milestone, Locked decisions, Next steps | The agent. The Stop hook asks for it automatically, once (Claude Code: `decision: block`; Antigravity: `decision: continue`), whenever `main` has moved past the `<!-- NARRATIVE-SYNCED: sha -->` marker. |
 
 ## 1. When asked to update the narrative (automatically or via `/handover`)
 - Read `HANDOFF.md` once. Rewrite the three narrative sections in place; never append history, never touch the AUTO block.

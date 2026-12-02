@@ -19,7 +19,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "node -e \"const path=require('path'),fs=require('fs');let c=process.cwd();const r0=path.basename(c)==='.agents'?path.dirname(c):c;const p=path.join(r0,'tools','update-handoff.mjs');if(fs.existsSync(p))require('child_process').spawnSync(process.execPath,[p,'--quiet'],{stdio:'ignore',timeout:15000});process.stdout.write('{}')\"",
+        "command": "node -e \"const path=require('path'),fs=require('fs');let c=process.cwd();const r0=path.basename(c)==='.agents'?path.dirname(c):c;const p=path.join(r0,'tools','update-handoff.mjs');const r=fs.existsSync(p)?require('child_process').spawnSync(process.execPath,[p,'--stop-hook'],{stdio:['inherit','pipe','ignore'],encoding:'utf8',timeout:15000}):null;process.stdout.write((r&&r.stdout&&r.stdout.trim())||JSON.stringify({decision:'allow'}))\"",
         "timeout": 20
       }
     ]
