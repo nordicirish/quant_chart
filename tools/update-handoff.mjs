@@ -46,7 +46,10 @@ function buildBlock(now = new Date()) {
   let gate = 'not run yet';
   try {
     const g = JSON.parse(fs.readFileSync(path.join(ROOT, '.agents', 'state', 'last-gate.json'), 'utf8'));
-    const stale = g.head && g.head !== git('rev-parse', '--short', 'HEAD') ? ' — older than HEAD, rerun' : '';
+    // Fresh when the gated files equal HEAD's files (true right after finish-branch's merge commit).
+    const headTree = git('rev-parse', 'HEAD^{tree}');
+    const same = g.tree && g.tree !== 'dirty' ? g.tree === headTree : g.head === git('rev-parse', '--short', 'HEAD');
+    const stale = same && !(g.tree === 'dirty') ? '' : g.tree === 'dirty' ? ' — run included uncommitted changes' : ' — code changed since, rerun';
     gate = `${g.passed ? 'PASS' : 'FAIL'} on ${g.branch}@${g.head} at ${g.time.slice(0, 16).replace('T', ' ')}Z${stale}`
       + `\n  - ${g.checks.map((c) => `${c.name} ${c.status}`).join(' · ')}`
       + (g.tests?.length ? `\n  - ${g.tests.join(' · ')}` : '');
