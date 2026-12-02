@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Local patch to upstream Quant Terminal, approved by the Owner on 2026-12-02. Re-apply after every update.
+// Order: 1
+// Summary: removes the Academy banner, part-timequant Help link and PTQ connector; shows pre/post-market bars on US intraday charts. Apply first.
 //   1. Removes marketing: Academy ribbon, part-timequant Help link, PTQ (paid product) connector
 //      (tab, tester box, /api/ptq routes, lib/ptq.js, public/js/ptq.js, test/ptq.test.js).
 //   2. Shows pre/post-market bars on US intraday charts (Yahoo includePrePost=true + session-aware bar snapping).

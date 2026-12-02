@@ -76,6 +76,7 @@ Always `node scripts/...`, never `npm run ...`. Never `npm install`, never `sudo
 
 ## 8. Context Hygiene
 - Do not re-read this file or rules; they are already loaded. Read `HANDOFF.md` only when resuming or switching models.
+- `HANDOFF.md` maintains itself: its AUTO block is script-refreshed; when the Stop hook reports the narrative is behind `main`, follow the `handover` skill (update Active milestone / Locked decisions / Next steps, then `node tools/update-handoff.mjs --mark-synced`).
 - Map large files (`lib/providers.js`, `public/js/panels.js`, `public/lib/indicators.js`, `public/js/chart.js`) with one search before reading targeted ranges. Never open `public/vendor/*.js` or `test/fixtures/*.json` whole.
 
 ## 9. Done Criteria
