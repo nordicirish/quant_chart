@@ -1,9 +1,11 @@
 // node --test tools/test/  — guard hook regression tests (node:test only).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkWrite, checkRead, checkShell, evaluate } from '../hook-pre-tool-guard.mjs';
+import { checkWrite, checkRead, checkShell, evaluate, currentBranch } from '../hook-pre-tool-guard.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const win = (...p) => path.win32.join(ROOT, ...p);
@@ -16,12 +18,43 @@ test('protected data is denied with both separators', () => {
   assert.equal(checkWrite(posix('quant-terminal', 'public', 'vendor', 'x.js'))[0], 'deny');
 });
 
-test('upstream source asks, custom/ and governance allowed', () => {
-  assert.equal(checkWrite(win('quant-terminal', 'server.js'))[0], 'ask');
-  assert.equal(checkWrite(posix('quant-terminal', 'lib', 'providers.js'))[0], 'ask');
-  assert.equal(checkWrite(win('quant-terminal', 'custom', 'mine.js'))[0], 'allow');
-  assert.equal(checkWrite(posix('AGENTS.md'))[0], 'allow');
-  assert.equal(checkWrite('quant-terminal/server.js', ROOT.toUpperCase())[0], 'ask');
+test('app source asks on main/detached, custom/ and governance allowed', () => {
+  for (const branch of ['main', null, 'feature-x', 'feat']) {
+    assert.equal(checkWrite(win('quant-terminal', 'server.js'), ROOT, branch)[0], 'ask', String(branch));
+    assert.equal(checkWrite(posix('quant-terminal', 'lib', 'providers.js'), ROOT, branch)[0], 'ask', String(branch));
+  }
+  assert.equal(checkWrite('quant-terminal/server.js', ROOT.toUpperCase(), 'main')[0], 'ask');
+  assert.equal(checkWrite(win('quant-terminal', 'custom', 'mine.js'), ROOT, 'main')[0], 'allow');
+  assert.equal(checkWrite(posix('AGENTS.md'), ROOT, 'main')[0], 'allow');
+});
+
+test('app source allowed on feat/* and fix/* branches; protected assets still denied', () => {
+  for (const branch of ['feat/new-indicator', 'fix/yahoo-snap', 'feat/ui/dark-mode']) {
+    assert.equal(checkWrite(win('quant-terminal', 'server.js'), ROOT, branch)[0], 'allow', branch);
+    assert.equal(checkWrite(posix('quant-terminal', 'public', 'js', 'chart.js'), ROOT, branch)[0], 'allow', branch);
+    assert.equal(checkWrite(win('quant-terminal', 'data', 'state.json'), ROOT, branch)[0], 'deny', branch);
+    assert.equal(checkWrite(posix('quant-terminal', 'public', 'vendor', 'x.js'), ROOT, branch)[0], 'deny', branch);
+    assert.equal(checkWrite(posix('.agents', 'rules', 'x.md'), ROOT, branch)[0], 'deny', branch);
+  }
+});
+
+test('currentBranch reads HEAD, including worktree gitdir files', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'repo', '.git'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'repo', '.git', 'HEAD'), 'ref: refs/heads/feat/x\n');
+    assert.equal(currentBranch(path.join(tmp, 'repo')), 'feat/x');
+    fs.writeFileSync(path.join(tmp, 'repo', '.git', 'HEAD'), '0123456789abcdef0123456789abcdef01234567\n');
+    assert.equal(currentBranch(path.join(tmp, 'repo')), null);
+    fs.mkdirSync(path.join(tmp, 'wt-meta'));
+    fs.writeFileSync(path.join(tmp, 'wt-meta', 'HEAD'), 'ref: refs/heads/fix/y\n');
+    fs.mkdirSync(path.join(tmp, 'wt'));
+    fs.writeFileSync(path.join(tmp, 'wt', '.git'), `gitdir: ${path.join(tmp, 'wt-meta')}\n`);
+    assert.equal(currentBranch(path.join(tmp, 'wt')), 'fix/y');
+    assert.equal(currentBranch(path.join(tmp, 'nope')), null);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('generated mirrors and secrets denied', () => {

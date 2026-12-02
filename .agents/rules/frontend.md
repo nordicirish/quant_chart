@@ -6,7 +6,7 @@ globs: quant-terminal/public/**
 
 # Frontend & Calc-Library Invariants
 
-- Upstream code: edits need an Owner-approved diff first. `public/vendor/**` is protected: never edit; replace only with a checksummed upstream release.
+- Edit on a `feat/*` or `fix/*` branch (reaches `main` only by reviewed PR); on `main` the guard asks first. `public/vendor/**` is protected: never edit; replace only with a checksummed upstream release.
 - Vanilla ES modules only; CSP is `script-src 'self'`, so no inline scripts, CDNs, or new remote scripts.
 - Escape any user- or feed-supplied text with the existing `esc()` helper before inserting it as HTML.
 - Browser `fetch` goes to the local server (`/api/...`) only; the one exception is the reviewed Binance kline WebSocket in `public/js/chart.js`.

@@ -37,7 +37,7 @@ Compared with the unmodified release (tag `upstream-v1.0.0`; see `git diff upstr
 | PreToolUse guard hook | `tools/hook-pre-tool-guard.mjs`, wired in `.claude/settings.json` and `.agents/hooks.json` |
 | Verification | `node tools/stage-gate.mjs` (`--live` for real-feed checks), `node tools/audit-security.mjs [dir]` |
 
-The guard blocks agent writes to `quant-terminal/data/` (your saved charts, alerts, API keys) and `public/vendor/`, blocks secret reads, `npm install`, `sudo`, and destructive git, and prompts before any edit to app source.
+The guard blocks agent writes to `quant-terminal/data/` (your saved charts, alerts, API keys) and `public/vendor/`, blocks secret reads, `npm install`, `sudo`, and destructive git, and asks before app-source edits unless you are on a `feat/*` or `fix/*` branch.
 
 ## Acknowledgements
 - **Quant Terminal** by Lewis Jackson ([lewiswjackson.com](https://lewiswjackson.com) / [part-timequant.com](https://part-timequant.com)). This repository is based on it and redistributes a modified copy under the MIT License; see [quant-terminal/LICENSE](quant-terminal/LICENSE) and [quant-terminal/NOTICE](quant-terminal/NOTICE). Copyright (c) 2026 Lewis Jackson.

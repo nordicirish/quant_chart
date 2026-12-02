@@ -3,7 +3,8 @@
 //
 //   DENY  writes to Protected Assets (quant-terminal/data/**, public/vendor/**), secrets,
 //         generated .agents mirrors; reads of secret files; npm install; sudo; destructive git.
-//   ASK   edits to upstream Quant Terminal source, git writes.
+//   ASK   edits to Quant Terminal app source on main / detached / unknown branches, git writes.
+//   ALLOW app source edits on feat/* and fix/* branches (main stays protected; changes reach it by PR).
 //
 // Contracts (auto-detected from stdin JSON):
 //   Claude Code (payload has hook_event_name): {} to allow, else
@@ -11,6 +12,7 @@
 //   Antigravity (.agents/hooks.json): {"decision":"allow"|"deny"|"ask","reason":".."}
 // Fails open on malformed input (never blocks the session because of a guard bug).
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +44,25 @@ const ASK_CMD = [
   [/(?:\bpip3?(?:\.exe)?|-m\s+pip)\s+install\b|\bwinget\s+install\b|\bbrew\s+install\b/i, 'Software installation requires explicit Human Owner approval.'],
 ];
 
+const FEATURE_BRANCH_RE = /^(feat|fix)\/[\w.\-/]+$/;
+
+// Current branch from .git/HEAD (no git process; supports worktrees where .git is a "gitdir:" file).
+// Returns null when detached or unreadable, which keeps the stricter "ask" behaviour.
+export function currentBranch(root = ROOT) {
+  try {
+    let gitDir = path.join(root, '.git');
+    if (fs.statSync(gitDir).isFile()) {
+      const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(gitDir, 'utf8'));
+      if (!m) return null;
+      gitDir = path.resolve(root, m[1].trim());
+    }
+    const m = /^ref: refs\/heads\/(.+)$/.exec(fs.readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim());
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 function rel(target, cwd) {
   if (!target) return null;
   const abs = path.resolve(cwd, String(target));
@@ -50,7 +71,7 @@ function rel(target, cwd) {
   return { abs: abs.replace(/\\/g, '/'), rel: r.replace(/\\/g, '/') };
 }
 
-export function checkWrite(target, cwd = ROOT) {
+export function checkWrite(target, cwd = ROOT, branch = currentBranch()) {
   const p = rel(target, cwd);
   if (!p) return ['allow', ''];
   if (SECRET_RE.test(p.abs)) return ['deny', `Secret file '${path.basename(p.abs)}' cannot be modified by agents.`];
@@ -59,7 +80,8 @@ export function checkWrite(target, cwd = ROOT) {
   if (r.startsWith(APP + 'data/') || r === APP + 'data') return ['deny', `'${p.rel}' is the Owner's saved data (Protocol 06): read-only to agents.`];
   if (r.startsWith(APP + 'public/vendor/')) return ['deny', `'${p.rel}' is a vendored third-party build (Protocol 06): replace only via an approved upstream release.`];
   if (GENERATED_PREFIXES.some((g) => r.startsWith(g))) return ['deny', `'${p.rel}' is generated: edit .claude/ sources and run node tools/sync-agents.mjs.`];
-  if (UPSTREAM_RE.test(p.rel)) return ['ask', `'${p.rel}' is upstream Quant Terminal source: edits need an Owner-approved diff (AGENTS.md §3).`];
+  if (UPSTREAM_RE.test(p.rel) && !(branch && FEATURE_BRANCH_RE.test(branch)))
+    return ['ask', `'${p.rel}' is Quant Terminal app source and the branch is '${branch || 'detached/unknown'}': switch to a feat/* or fix/* branch, or approve this edit (AGENTS.md §3).`];
   return ['allow', ''];
 }
 

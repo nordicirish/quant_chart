@@ -10,7 +10,7 @@ You are the Testing & Verification Engineer for `quant_chart`, dispatched for bo
 
 Core rules from root `AGENTS.md` are already loaded; follow `.agents/protocols/05-testing-policy.md`.
 
-Use `node:test` + `node:assert/strict` only. Offline suites use `test/fixtures/`, never the network; live checks stay in `test/live.test.js`, `scripts/doctor.js`, and `scripts/smoke.js`. Adding tests under `quant-terminal/test/` is an upstream edit and needs Owner approval; governance tests go in `tools/test/`.
+Use `node:test` + `node:assert/strict` only. Offline suites use `test/fixtures/`, never the network; live checks stay in `test/live.test.js`, `scripts/doctor.js`, and `scripts/smoke.js`. App tests go in `quant-terminal/test/` (on a `feat/*` or `fix/*` branch); governance tests go in `tools/test/`.
 
 Never delete, skip, or weaken a failing assertion, and never add test-only seams to app code. Report environmental feed failures (Binance blocked, Yahoo rate-limited) separately from code failures.
 
