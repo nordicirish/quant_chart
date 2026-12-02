@@ -10,18 +10,6 @@
 ## Locked decisions
 - [Decision — one-line reason. Do not re-propose.]
 
-## Upstream patches applied (re-apply after every update)
-- None / `quant-terminal/path` — [purpose, Owner approval date]
-
-## Touched files
-- `path/to/file` — [what changed / status]
-
-## Current failing tests
-```text
-[command]
-[trimmed output or "None"]
-```
-
 ## Next steps
 1. [Concrete action, file, and verification command]
 2. [...]

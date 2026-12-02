@@ -21,7 +21,7 @@ Compared with the unmodified release (tag `upstream-v1.0.0`; see `git diff upstr
 ## Branch workflow
 - `main` = upstream release + our changes, always passing `node tools/stage-gate.mjs`.
 - Solo development, no pull requests. Develop on `feat/<name>` or `fix/<name>` branches off `main`; agents can create these branches without asking.
-- `HANDOFF.md` (gitignored) keeps session notes for the next agent or model. Its AUTO block (branch, HEAD, sync, open branches, last gate, recent commits) is refreshed automatically by `tools/update-handoff.mjs` at the end of every agent turn and after `finish-branch`.
+- `HANDOFF.md` (gitignored) keeps session notes for the next agent or model and updates itself: the AUTO block (branch, sync, changes vs upstream, patches, open branches, last gate, recent commits) is rewritten by `tools/update-handoff.mjs` at the end of every agent turn and after `finish-branch`, and whenever `main` gets new merges the Claude Code Stop hook has the agent refresh the narrative (milestone, decisions, next steps).
 - Finish a branch with `node tools/finish-branch.mjs`: it runs the stage gate on the branch, merges into `main` (`--no-ff`), pushes, and deletes the branch locally and on GitHub. If the gate fails, nothing is merged.
 - `node tools/finish-branch.mjs --check` (also part of the stage gate) reports any merged branch that wasn't deleted. GitHub's "automatically delete head branches" is on as a backstop.
 - Tags `upstream-vX.Y.Z` mark each unmodified upstream import.

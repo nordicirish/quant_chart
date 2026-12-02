@@ -116,6 +116,7 @@ try {
     // Tree of what was tested (HEAD's tree; "dirty" if uncommitted changes were part of the run).
     tree: g('status', '--porcelain') ? 'dirty' : g('rev-parse', 'HEAD^{tree}'),
     passed: !failed, verdict, checks: results.map(({ name, status }) => ({ name, status })),
+    failures: results.filter((r) => r.status === 'FAIL').map((r) => ({ name: r.name, detail: r.detail.slice(-12) })),
     tests: results.filter((r) => /tests$/.test(r.name)).map((r) => `${r.name}: ${r.detail.filter((d) => /ℹ (pass|fail) /.test(d)).map((d) => d.replace('ℹ ', '')).join(', ')}`),
   }, null, 2) + '\n');
 } catch { /* state is a convenience; never fail the gate over it */ }

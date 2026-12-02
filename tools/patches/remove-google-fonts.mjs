@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Local patch to upstream Quant Terminal, approved by the Owner on 2026-12-02. Re-apply after every update.
+// Order: 2
+// Summary: removes the unused Google Fonts stylesheet (no third-party request on page load). Apply after the marketing patch.
 // Removes the Google Fonts stylesheet from public/index.html. After remove-marketing-and-extended-hours.mjs
 // no CSS uses those fonts (they styled the removed banner/PTQ panels), so this only stops a request to
 // Google that revealed the viewer's IP on every page load.
